@@ -1,6 +1,5 @@
 package com.petmanager.mapper;
 
-import com.petmanager.constants.PetConstants;
 import com.petmanager.dto.PetRequestDto;
 import com.petmanager.dto.PetResponseDto;
 import com.petmanager.model.Pet;

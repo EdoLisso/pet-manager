@@ -14,7 +14,6 @@ import java.util.List;
 @RestController
 @RequestMapping(PetConstants.ApiPaths.BASE_PATH)
 public class PetController {
-
     private final PetService petService;
 
     public PetController(PetService petService) {
@@ -26,7 +25,7 @@ public class PetController {
         return ResponseEntity.ok(petService.findAll());
     }
 
-    @GetMapping(PetConstants.ApiPaths.ID_PATH_VARIABLE)
+    @GetMapping("/{id}")
     public ResponseEntity<PetResponseDto> findPetById(@PathVariable Long id) {
         return ResponseEntity.ok(petService.findById(id));
     }
@@ -34,19 +33,21 @@ public class PetController {
     @PostMapping
     public ResponseEntity<PetResponseDto> createPet(@Valid @RequestBody PetRequestDto request) {
         var created = petService.create(request);
+
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
-    @PutMapping(PetConstants.ApiPaths.ID_PATH_VARIABLE)
+    @PutMapping("/{id}")
     public ResponseEntity<PetResponseDto> updatePet(
             @PathVariable Long id,
             @Valid @RequestBody PetRequestDto request) {
         return ResponseEntity.ok(petService.update(id, request));
     }
 
-    @DeleteMapping(PetConstants.ApiPaths.ID_PATH_VARIABLE)
+    @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletePet(@PathVariable Long id) {
         petService.delete(id);
+
         return ResponseEntity.noContent().build();
     }
 }

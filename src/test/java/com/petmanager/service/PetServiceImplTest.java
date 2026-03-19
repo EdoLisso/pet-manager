@@ -6,71 +6,55 @@ import com.petmanager.exception.PetNotFoundException;
 import com.petmanager.mapper.PetMapper;
 import com.petmanager.model.Pet;
 import com.petmanager.repository.PetRepository;
+import com.petmanager.repository.PetRepositoryImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-
-import java.util.List;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.verify;
 
-@ExtendWith(MockitoExtension.class)
 @DisplayName("PetServiceImpl Test Class")
 class PetServiceImplTest {
 
-    @Mock PetRepository petRepository;
-    @Mock PetMapper petMapper;
-
-    @InjectMocks PetServiceImpl petService;
-
-    private Pet samplePet;
-    private PetRequestDto sampleRequest;
+    private PetRepository petRepository;
+    private PetServiceImpl petServiceImpl;
+    private PetRequestDto petRequestDto;
 
     @BeforeEach
     void setUp() {
-        samplePet = new Pet(1L, "Buddy", "Dog", 3, "Alice");
-        sampleRequest = new PetRequestDto("Buddy", "Dog", 3, "Alice");
+        petRequestDto = new PetRequestDto("Fido", "Dog", 3, "Alice");
+        petRepository = new PetRepositoryImpl();
+        petServiceImpl = new PetServiceImpl(petRepository, new PetMapper());
     }
 
     @Test
     @DisplayName("Test if findAll() returns all pets as DTOs")
     void findAll_returnsMappedDtos() {
-        given(petRepository.findAll()).willReturn(List.of(samplePet));
-        given(petMapper.toDto(samplePet)).willReturn(
-                new PetResponseDto(1L, "Buddy", "Dog", 3, "Alice"));
+        petRepository.save(new Pet(null, "Fido", "Dog", 3, "Alice"));
+        petRepository.save(new Pet(null, "Micio", "Cat", 5, "Bob"));
 
-        var result = petService.findAll();
+        var result = petServiceImpl.findAll();
 
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).name()).isEqualTo("Buddy");
+        assertThat(result).hasSize(2);
+        assertThat(result.stream().map(PetResponseDto::name).toList()).contains("Fido", "Micio");
     }
 
     @Test
     @DisplayName("Test if findById() returns DTO when pet exists")
     void findById_existing_returnsDto() {
-        given(petRepository.findById(1L)).willReturn(Optional.of(samplePet));
-        given(petMapper.toDto(samplePet)).willReturn(
-                new PetResponseDto(1L, "Buddy", "Dog", 3, "Alice"));
+        var saved = petRepository.save(new Pet(null, "Fido", "Dog", 3, "Alice"));
 
-        var result = petService.findById(1L);
+        var result = petServiceImpl.findById(saved.getId());
 
-        assertThat(result.id()).isEqualTo(1L);
+        assertThat(result.id()).isEqualTo(saved.getId());
+        assertThat(result.name()).isEqualTo("Fido");
     }
 
     @Test
     @DisplayName("Test if findById() throws PetNotFoundException when pet does not exist")
     void findById_notFound_throwsException() {
-        given(petRepository.findById(99L)).willReturn(Optional.empty());
-
-        assertThatThrownBy(() -> petService.findById(99L))
+        assertThatThrownBy(() -> petServiceImpl.findById(99L))
                 .isInstanceOf(PetNotFoundException.class)
                 .hasMessageContaining("99");
     }
@@ -78,56 +62,45 @@ class PetServiceImplTest {
     @Test
     @DisplayName("Test if create() persists and returns the new pet")
     void create_persistsAndReturnsPet() {
-        given(petMapper.toEntity(sampleRequest)).willReturn(samplePet);
-        given(petRepository.save(samplePet)).willReturn(samplePet);
-        given(petMapper.toDto(samplePet)).willReturn(
-                new PetResponseDto(1L, "Buddy", "Dog", 3, "Alice"));
+        var result = petServiceImpl.create(petRequestDto);
 
-        var result = petService.create(sampleRequest);
-
-        assertThat(result.name()).isEqualTo("Buddy");
-        verify(petRepository).save(samplePet);
+        assertThat(result.name()).isEqualTo("Fido");
+        assertThat(petRepository.findById(result.id())).isPresent();
     }
 
     @Test
     @DisplayName("Test if update() modifies and returns the pet")
     void update_existing_returnsUpdatedDto() {
-        given(petRepository.findById(1L)).willReturn(Optional.of(samplePet));
-        given(petRepository.save(samplePet)).willReturn(samplePet);
-        given(petMapper.toDto(samplePet)).willReturn(
-                new PetResponseDto(1L, "Buddy", "Dog", 3, "Alice"));
+        var existing = petRepository.save(new Pet(null, "Old", "Dog", 1, "Alice"));
+        var updateRequest = new PetRequestDto("New", "Cat", 4, "Charlie");
 
-        var result = petService.update(1L, sampleRequest);
+        var result = petServiceImpl.update(existing.getId(), updateRequest);
 
-        assertThat(result).isNotNull();
-        verify(petMapper).updateEntity(samplePet, sampleRequest);
+        assertThat(result.name()).isEqualTo("New");
+        assertThat(result.species()).isEqualTo("Cat");
+        assertThat(result.age()).isEqualTo(4);
     }
 
     @Test
     @DisplayName("Test if update() throws PetNotFoundException when pet does not exist")
     void update_notFound_throwsException() {
-        given(petRepository.findById(99L)).willReturn(Optional.empty());
-
-        assertThatThrownBy(() -> petService.update(99L, sampleRequest))
+        assertThatThrownBy(() -> petServiceImpl.update(99L, petRequestDto))
                 .isInstanceOf(PetNotFoundException.class);
     }
 
     @Test
     @DisplayName("Test if delete() removes the pet when it exists")
     void delete_existing_callsRepository() {
-        given(petRepository.existsById(1L)).willReturn(true);
+        var existing = petRepository.save(new Pet(null, "Fido", "Dog", 3, "Alice"));
 
-        petService.delete(1L);
+        petServiceImpl.delete(existing.getId());
 
-        verify(petRepository).deleteById(1L);
+        assertThat(petRepository.existsById(existing.getId())).isFalse();
     }
 
     @Test
     @DisplayName("Test if delete() throws PetNotFoundException when pet does not exist")
     void delete_notFound_throwsException() {
-        given(petRepository.existsById(99L)).willReturn(false);
-
-        assertThatThrownBy(() -> petService.delete(99L))
-                .isInstanceOf(PetNotFoundException.class);
+        assertThatThrownBy(() -> petServiceImpl.delete(99L)).isInstanceOf(PetNotFoundException.class);
     }
 }

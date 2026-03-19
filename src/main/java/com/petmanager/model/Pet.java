@@ -1,7 +1,6 @@
 package com.petmanager.model;
 
 public class Pet {
-
     private Long id;
     private String name;
     private String species;

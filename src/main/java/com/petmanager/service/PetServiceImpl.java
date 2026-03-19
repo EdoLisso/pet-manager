@@ -45,9 +45,7 @@ public class PetServiceImpl implements PetService {
 
     @Override
     public PetResponseDto update(Long petId, PetRequestDto petRequestDto) {
-        var pet = petRepository.findById(petId)
-                .orElseThrow(() -> new PetNotFoundException(petId));
-
+        var pet = petRepository.findById(petId).orElseThrow(() -> new PetNotFoundException(petId));
         petMapper.updateEntity(pet, petRequestDto);
         var updated = petRepository.save(pet);
 

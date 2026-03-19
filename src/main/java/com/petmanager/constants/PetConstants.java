@@ -1,14 +1,11 @@
 package com.petmanager.constants;
 
 public final class PetConstants {
-
     private PetConstants() {}
 
     public static final class ApiPaths {
         private ApiPaths() {}
-
         public static final String BASE_PATH = "/api/pets";
-        public static final String ID_PATH_VARIABLE = "/{id}";
     }
 
     public static final class Validation {
@@ -16,7 +13,8 @@ public final class PetConstants {
 
         public static final String NAME_REQUIRED = "Name is required";
         public static final String SPECIES_REQUIRED = "Species is required";
-        public static final String INVALID_MIN_AGE = "Age must be greater than or equal to 0";
+        public static final String AGE_REQUIRED = "Age is required";
+        public static final String INVALID_AGE = "Age must be greater than or equal to 0";
     }
 
     public static final class ErrorMessages {
@@ -32,7 +30,8 @@ public final class PetConstants {
         private DBProfiles() {}
 
         public static final String RELATIONAL = "relational";
-        public static final String NON_RELATIONAL = "non-relational";
+
+        //public static final String NON_RELATIONAL = "non-relational";
     }
 
     public static final class Constraints {

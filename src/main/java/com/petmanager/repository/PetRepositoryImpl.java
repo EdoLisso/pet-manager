@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 @Repository
 @Profile(PetConstants.DBProfiles.RELATIONAL)
-public class InMemoryPetRepository implements PetRepository {
+public class PetRepositoryImpl implements PetRepository {
 
     private final Map<Long, Pet> petTable = new ConcurrentHashMap<>();
     private final AtomicLong idSequence = new AtomicLong(1);
